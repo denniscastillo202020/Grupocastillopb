@@ -34,6 +34,7 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
     draft?.items?.length ? draft.items.map(i => ({ ...i, id: i.id || uuid() })) : [newItem()]
   );
   const [taxOn, setTaxOn] = useState(draft?.tax ?? false);
+  const [pagado, setPagado] = useState(false);
   const [discDesc, setDiscDesc] = useState(draft?.discDesc ?? '');
   const [discVal, setDiscVal] = useState(draft?.discVal ?? '');
   const [preview, setPreview] = useState<{ html: string; docTitle: string } | null>(null);
@@ -91,7 +92,7 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
   const buildDocData = () => ({
     type: 'factura' as const,
     num, fecha, cliente, telefono, clienteRtn, items,
-    taxOn, subtotal: sub, isv, discDesc, discVal, total, cfg: config,
+    taxOn, subtotal: sub, isv, discDesc, discVal, total, cfg: config, pagado,
   });
 
   const saveToGestiones = useCallback(() => {
@@ -205,10 +206,20 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
             <ItemsTable items={items} onItemChange={handleItemChange} onDeleteRow={handleDeleteRow}
               onAddRow={handleAddRow} onEnterLastCell={handleEnterLastCell} />
 
-            <div className="flex items-center gap-3 py-3 text-sm font-semibold text-[#223548]">
-              <input type="checkbox" id="f-tax-check" checked={taxOn} onChange={e => setTaxOn(e.target.checked)}
-                className="w-5 h-5 accent-[#0A6ED1] cursor-pointer" data-testid="checkbox-fac-tax" />
-              <label htmlFor="f-tax-check" className="cursor-pointer">Aplicar ISV 15% (solo mano de obra)</label>
+            <div className="flex flex-wrap gap-x-6 gap-y-1 py-3">
+              <div className="flex items-center gap-3 text-sm font-semibold text-[#223548]">
+                <input type="checkbox" id="f-tax-check" checked={taxOn} onChange={e => setTaxOn(e.target.checked)}
+                  className="w-5 h-5 accent-[#0A6ED1] cursor-pointer" data-testid="checkbox-fac-tax" />
+                <label htmlFor="f-tax-check" className="cursor-pointer">Aplicar ISV 15% (solo mano de obra)</label>
+              </div>
+              <div className="flex items-center gap-3 text-sm font-semibold text-[#223548]">
+                <input type="checkbox" id="f-pagado-check" checked={pagado} onChange={e => setPagado(e.target.checked)}
+                  className="w-5 h-5 accent-[#BB0000] cursor-pointer" data-testid="checkbox-fac-pagado" />
+                <label htmlFor="f-pagado-check" className="cursor-pointer flex items-center gap-1.5">
+                  <span className="inline-block border-2 border-[#AA0000] text-[#AA0000] text-[10px] font-black px-1.5 py-0.5 rounded tracking-widest opacity-80">PAGADO</span>
+                  Agregar sello de pagado
+                </label>
+              </div>
             </div>
 
             <div className="my-4 p-4 bg-[#FFF8E1] border-[1.5px] border-dashed border-[#FFB300] rounded">

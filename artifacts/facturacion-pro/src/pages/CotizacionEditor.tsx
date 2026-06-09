@@ -94,7 +94,7 @@ export function CotizacionEditor({ config, onGoHome, onConvertToFactura, onToast
   const buildDocData = () => ({
     type: 'cotizacion' as const,
     num, fecha, cliente, telefono, clienteRtn, vence, items,
-    taxOn: false, discDesc, discVal, total, cfg: config,
+    taxOn: false, discDesc, discVal, total, cfg: config, pagado: false,
   });
 
   const handlePreview = () => {

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { v4 as uuid } from "uuid";
 import { CompanyConfig, DocumentItem, SavedDocument } from "@/lib/types";
 import { addGestion, saveDraft, loadDraft, clearDraft } from "@/lib/storage";
-import { buildPdfHtml } from "@/lib/pdf";
+import { buildPdfHtml, printDocument } from "@/lib/pdf";
 import { ItemsTable } from "@/components/ItemsTable";
 import { PreviewModal } from "@/components/PreviewModal";
 
@@ -36,7 +36,7 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
   const [taxOn, setTaxOn] = useState(draft?.tax ?? false);
   const [discDesc, setDiscDesc] = useState(draft?.discDesc ?? '');
   const [discVal, setDiscVal] = useState(draft?.discVal ?? '');
-  const [preview, setPreview] = useState<{ html: string; filename: string } | null>(null);
+  const [preview, setPreview] = useState<{ html: string; docTitle: string } | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -95,7 +95,11 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
   });
 
   const handlePreview = () => {
-    setPreview({ html: buildPdfHtml(buildDocData()), filename: `Factura_${fecha}.pdf` });
+    setPreview({ html: buildPdfHtml(buildDocData()), docTitle: `Factura ${num} — ${cliente || 'Sin cliente'}` });
+  };
+
+  const handlePrintDirect = () => {
+    printDocument(buildPdfHtml(buildDocData()), `Factura ${num} — ${cliente || 'Sin cliente'}`);
   };
 
   const handleSaveGestion = () => {
@@ -122,8 +126,8 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
   return (
     <>
       {preview && (
-        <PreviewModal title="Vista Previa — Factura" html={preview.html} filename={preview.filename}
-          onClose={() => setPreview(null)} onToast={onToast} />
+        <PreviewModal title="Vista Previa — Factura" html={preview.html} docTitle={preview.docTitle}
+          onClose={() => setPreview(null)} />
       )}
 
       <div className="bg-white border-b border-[#D9D9D9] px-5 py-4 flex items-center gap-4 sticky top-0 z-[100] shadow-sm">
@@ -232,7 +236,8 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
         </div>
 
         <div className="grid grid-cols-2 gap-3 px-5 max-sm:grid-cols-1">
-          <button onClick={handlePreview} className="col-span-2 max-sm:col-span-1 w-full py-4 bg-[#0A6ED1] text-white border-[#0A6ED1] border-[1.5px] text-sm font-bold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:bg-[#0854A1]" data-testid="button-fac-preview">📄 VISTA PREVIA / GUARDAR PDF</button>
+          <button onClick={handlePrintDirect} className="col-span-2 max-sm:col-span-1 w-full py-4 bg-[#0A6ED1] text-white border-[#0A6ED1] border-[1.5px] text-sm font-bold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:bg-[#0854A1]" data-testid="button-fac-print">🖨️ IMPRIMIR / DESCARGAR PDF</button>
+          <button onClick={handlePreview} className="col-span-2 max-sm:col-span-1 w-full py-3 bg-white text-[#0A6ED1] border-[1.5px] border-[#0A6ED1] text-sm font-semibold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:bg-blue-50" data-testid="button-fac-preview">👁️ Vista Previa del documento</button>
           <button onClick={handleWhatsApp} className="w-full py-4 bg-white text-[#223548] border-[1.5px] border-[#D9D9D9] text-sm font-bold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:border-[#0A6ED1] hover:text-[#0A6ED1] hover:bg-blue-50" data-testid="button-fac-whatsapp">📱 ENVIAR POR WHATSAPP</button>
           <button onClick={handleSaveGestion} className="w-full py-4 bg-[#107E3E] text-white border-[#107E3E] border-[1.5px] text-sm font-bold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:bg-[#0D6633]" data-testid="button-fac-save-gestion">💾 GUARDAR EN GESTIONES</button>
           <button onClick={handleClear} className="col-span-2 max-sm:col-span-1 w-full py-4 bg-white text-[#BB0000] border-[1.5px] border-[#BB0000] text-sm font-bold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:bg-red-50" data-testid="button-fac-clear">🗑️ LIMPIAR DOCUMENTO</button>

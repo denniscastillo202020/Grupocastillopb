@@ -1,4 +1,4 @@
-import { CompanyConfig, SavedDocument, DEFAULT_CONFIG, DocumentItem } from './types';
+import { CompanyConfig, SavedDocument, DEFAULT_CONFIG, DocumentItem, Comprobante } from './types';
 
 const CONFIG_KEY = 'bizConfig';
 const GESTIONES_KEY = 'gestiones';
@@ -7,6 +7,7 @@ const COT_DRAFT_KEY = 'cotDraft';
 const FAC_DRAFT_KEY = 'facDraft';
 const COT_COUNTER_KEY = 'cotCounter';
 const FAC_COUNTER_KEY = 'facCounter';
+const COMPROBANTES_KEY = 'comprobantes';
 const ADMIN_PWD = '742211';
 
 export function loadConfig(): CompanyConfig {
@@ -56,7 +57,6 @@ export function checkPassword(pwd: string): boolean {
 
 // ─── Correlativo auto-incremental ────────────────────────────────────────────
 
-/** Devuelve el siguiente número de correlativo SIN guardarlo (solo lectura) */
 export function getNextNum(type: 'cotizacion' | 'factura'): string {
   const key = type === 'cotizacion' ? COT_COUNTER_KEY : FAC_COUNTER_KEY;
   const prefix = type === 'cotizacion' ? 'COT' : 'F';
@@ -68,7 +68,6 @@ export function getNextNum(type: 'cotizacion' | 'factura'): string {
   }
 }
 
-/** Incrementa el contador y devuelve el número que acaba de quedar guardado */
 export function bumpCounter(type: 'cotizacion' | 'factura'): string {
   const key = type === 'cotizacion' ? COT_COUNTER_KEY : FAC_COUNTER_KEY;
   const prefix = type === 'cotizacion' ? 'COT' : 'F';
@@ -123,4 +122,38 @@ export function loadDraft(type: 'cotizacion' | 'factura'): DraftDoc | null {
 export function clearDraft(type: 'cotizacion' | 'factura'): void {
   const key = type === 'cotizacion' ? COT_DRAFT_KEY : FAC_DRAFT_KEY;
   try { localStorage.removeItem(key); } catch {}
+}
+
+// ─── Comprobantes de pago ─────────────────────────────────────────────────────
+
+export function loadComprobantes(): Comprobante[] {
+  try {
+    const s = localStorage.getItem(COMPROBANTES_KEY);
+    if (s) return JSON.parse(s);
+  } catch {}
+  return [];
+}
+
+export function saveComprobantes(list: Comprobante[]): void {
+  try { localStorage.setItem(COMPROBANTES_KEY, JSON.stringify(list)); } catch {}
+}
+
+export function addComprobante(c: Omit<Comprobante, 'id' | 'savedAt'>): Comprobante {
+  const list = loadComprobantes();
+  const newC: Comprobante = { ...c, id: Date.now(), savedAt: new Date().toISOString() };
+  list.unshift(newC);
+  saveComprobantes(list);
+  return newC;
+}
+
+export function deleteComprobante(id: number): void {
+  const list = loadComprobantes().filter(c => c.id !== id);
+  saveComprobantes(list);
+}
+
+/** Devuelve la lista de nombres de clientes únicos (de gestiones + comprobantes) */
+export function getClienteNames(): string[] {
+  const fromGestiones = loadGestiones().map(g => g.cliente).filter(Boolean);
+  const fromComprobantes = loadComprobantes().map(c => c.clienteNombre).filter(Boolean);
+  return [...new Set([...fromGestiones, ...fromComprobantes])].sort((a, b) => a.localeCompare(b));
 }

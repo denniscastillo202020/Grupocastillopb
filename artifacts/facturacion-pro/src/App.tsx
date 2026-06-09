@@ -3,13 +3,18 @@ import { HomeScreen } from "@/pages/HomeScreen";
 import { CotizacionEditor } from "@/pages/CotizacionEditor";
 import { FacturaEditor } from "@/pages/FacturaEditor";
 import { Gestiones } from "@/pages/Gestiones";
+import { Comprobantes } from "@/pages/Comprobantes";
 import { ConfigModal } from "@/components/ConfigModal";
 import { Toast, ToastMessage } from "@/components/Toast";
 import { loadConfig, saveCurrentScreen, loadCurrentScreen } from "@/lib/storage";
 import { CompanyConfig, SavedDocument, Screen } from "@/lib/types";
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>(() => loadCurrentScreen() as Screen);
+  const [screen, setScreen] = useState<Screen>(() => {
+    const s = loadCurrentScreen() as Screen;
+    // Restore only valid screens on load
+    return ['home','cotizacion','factura','gestiones','comprobantes'].includes(s) ? s : 'home';
+  });
   const [config, setConfig] = useState<CompanyConfig>(loadConfig);
   const [showConfig, setShowConfig] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -89,6 +94,12 @@ export default function App() {
         <Gestiones
           onGoHome={() => handleNavigate('home')}
           onLoadDocument={handleLoadDocument}
+          onToast={showToast}
+        />
+      )}
+      {screen === 'comprobantes' && (
+        <Comprobantes
+          onGoHome={() => handleNavigate('home')}
           onToast={showToast}
         />
       )}

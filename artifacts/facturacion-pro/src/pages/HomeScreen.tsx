@@ -28,7 +28,7 @@ export function HomeScreen({ config, onNavigate, onOpenConfig }: HomeScreenProps
       </div>
 
       {/* Actions bar */}
-      <div className="flex gap-3 px-5 py-4 bg-white border-b border-[#D9D9D9] sticky top-0 z-50 shadow-sm">
+      <div className="flex flex-wrap gap-2 px-5 py-4 bg-white border-b border-[#D9D9D9] sticky top-0 z-50 shadow-sm">
         <button
           onClick={onOpenConfig}
           className="flex items-center gap-2 px-4 py-2.5 bg-white border-[1.5px] border-[#D9D9D9] text-[13px] font-semibold text-[#223548] rounded cursor-pointer transition-all hover:border-[#0A6ED1] hover:text-[#0A6ED1] hover:bg-blue-50 active:scale-98"
@@ -42,6 +42,13 @@ export function HomeScreen({ config, onNavigate, onOpenConfig }: HomeScreenProps
           data-testid="button-open-gestiones"
         >
           <span>📁</span> Gestiones
+        </button>
+        <button
+          onClick={() => onNavigate('comprobantes')}
+          className="flex items-center gap-2 px-4 py-2.5 bg-white border-[1.5px] border-[#D9D9D9] text-[13px] font-semibold text-[#223548] rounded cursor-pointer transition-all hover:border-[#0A6ED1] hover:text-[#0A6ED1] hover:bg-blue-50 active:scale-98"
+          data-testid="button-open-comprobantes"
+        >
+          <span>📎</span> Comprobantes
         </button>
       </div>
 
@@ -73,6 +80,20 @@ export function HomeScreen({ config, onNavigate, onOpenConfig }: HomeScreenProps
           <div>
             <h3 className="text-[17px] font-bold mb-1 text-[#223548]">Nueva Factura</h3>
             <p className="text-[13px] text-[#6A6D70] leading-snug">Crear documento fiscal con ISV opcional</p>
+          </div>
+          <div className="ml-auto text-[#6A6D70] text-xl opacity-0 group-hover:opacity-100 transition-opacity">→</div>
+        </div>
+
+        <div
+          onClick={() => onNavigate('comprobantes')}
+          className="relative bg-white border border-[#D9D9D9] rounded-lg px-6 py-7 mb-4 cursor-pointer flex items-center gap-5 transition-all shadow-sm hover:shadow-md hover:-translate-y-px group overflow-hidden active:translate-y-0 active:bg-gray-50"
+          data-testid="card-comprobantes"
+        >
+          <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#107E3E] opacity-0 group-hover:opacity-100 transition-opacity" />
+          <div className="w-14 h-14 bg-[#E8F5E9] rounded-lg flex items-center justify-center flex-shrink-0 text-3xl">📎</div>
+          <div>
+            <h3 className="text-[17px] font-bold mb-1 text-[#223548]">Comprobantes de Pago</h3>
+            <p className="text-[13px] text-[#6A6D70] leading-snug">Historial de pagos y archivos por cliente</p>
           </div>
           <div className="ml-auto text-[#6A6D70] text-xl opacity-0 group-hover:opacity-100 transition-opacity">→</div>
         </div>

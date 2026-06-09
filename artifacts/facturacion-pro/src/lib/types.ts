@@ -34,7 +34,19 @@ export interface SavedDocument {
   savedAt: string;
 }
 
-export type Screen = 'home' | 'cotizacion' | 'factura' | 'gestiones';
+export interface Comprobante {
+  id: number;
+  clienteNombre: string;
+  fecha: string;
+  monto: string;
+  concepto: string;
+  archivoNombre?: string;
+  archivoDataUrl?: string;
+  archivoTipo?: string;
+  savedAt: string;
+}
+
+export type Screen = 'home' | 'cotizacion' | 'factura' | 'gestiones' | 'comprobantes';
 
 export const DEFAULT_CONFIG: CompanyConfig = {
   name: 'NOMBRE DE LA EMPRESA',

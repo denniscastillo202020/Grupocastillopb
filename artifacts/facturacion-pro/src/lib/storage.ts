@@ -1,7 +1,10 @@
-import { CompanyConfig, SavedDocument, DEFAULT_CONFIG } from './types';
+import { CompanyConfig, SavedDocument, DEFAULT_CONFIG, DocumentItem } from './types';
 
 const CONFIG_KEY = 'bizConfig';
 const GESTIONES_KEY = 'gestiones';
+const SCREEN_KEY = 'currentScreen';
+const COT_DRAFT_KEY = 'cotDraft';
+const FAC_DRAFT_KEY = 'facDraft';
 const ADMIN_PWD = '742211';
 
 export function loadConfig(): CompanyConfig {
@@ -47,4 +50,48 @@ export function clearGestiones(): void {
 
 export function checkPassword(pwd: string): boolean {
   return pwd === ADMIN_PWD;
+}
+
+// ─── Screen persistence ─────────────────────────────────────────────────────
+
+export function saveCurrentScreen(screen: string): void {
+  try { localStorage.setItem(SCREEN_KEY, screen); } catch {}
+}
+
+export function loadCurrentScreen(): string {
+  try { return localStorage.getItem(SCREEN_KEY) || 'home'; } catch { return 'home'; }
+}
+
+// ─── Draft persistence ───────────────────────────────────────────────────────
+
+export interface DraftDoc {
+  num: string;
+  fecha: string;
+  vence?: string;
+  cliente: string;
+  telefono: string;
+  clienteRtn: string;
+  discDesc: string;
+  discVal: string;
+  items: DocumentItem[];
+  tax?: boolean;
+}
+
+export function saveDraft(type: 'cotizacion' | 'factura', data: DraftDoc): void {
+  const key = type === 'cotizacion' ? COT_DRAFT_KEY : FAC_DRAFT_KEY;
+  try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+}
+
+export function loadDraft(type: 'cotizacion' | 'factura'): DraftDoc | null {
+  const key = type === 'cotizacion' ? COT_DRAFT_KEY : FAC_DRAFT_KEY;
+  try {
+    const s = localStorage.getItem(key);
+    if (s) return JSON.parse(s);
+  } catch {}
+  return null;
+}
+
+export function clearDraft(type: 'cotizacion' | 'factura'): void {
+  const key = type === 'cotizacion' ? COT_DRAFT_KEY : FAC_DRAFT_KEY;
+  try { localStorage.removeItem(key); } catch {}
 }

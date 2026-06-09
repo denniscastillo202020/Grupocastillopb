@@ -5,11 +5,11 @@ import { FacturaEditor } from "@/pages/FacturaEditor";
 import { Gestiones } from "@/pages/Gestiones";
 import { ConfigModal } from "@/components/ConfigModal";
 import { Toast, ToastMessage } from "@/components/Toast";
-import { loadConfig } from "@/lib/storage";
+import { loadConfig, saveCurrentScreen, loadCurrentScreen } from "@/lib/storage";
 import { CompanyConfig, SavedDocument, Screen } from "@/lib/types";
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreen] = useState<Screen>(() => loadCurrentScreen() as Screen);
   const [config, setConfig] = useState<CompanyConfig>(loadConfig);
   const [showConfig, setShowConfig] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -29,23 +29,27 @@ export default function App() {
     if (s !== 'cotizacion') setCotizacionInitial(null);
     if (s !== 'factura') setFacturaInitial(null);
     setScreen(s);
+    saveCurrentScreen(s);
     window.scrollTo(0, 0);
   };
 
   const handleConvertToFactura = (data: Partial<SavedDocument>) => {
     setFacturaInitial(data);
     setScreen('factura');
+    saveCurrentScreen('factura');
     window.scrollTo(0, 0);
-    showToast('Cotización convertida a Factura. Agrega el número de factura y RTN del cliente.', 'success');
+    showToast('Cotización convertida a Factura. Agrega el número y RTN del cliente.', 'success');
   };
 
   const handleLoadDocument = (doc: SavedDocument) => {
     if (doc.type === 'factura') {
       setFacturaInitial(doc);
       setScreen('factura');
+      saveCurrentScreen('factura');
     } else {
       setCotizacionInitial(doc);
       setScreen('cotizacion');
+      saveCurrentScreen('cotizacion');
     }
     window.scrollTo(0, 0);
     showToast('Documento cargado', 'success');

@@ -5,6 +5,8 @@ const GESTIONES_KEY = 'gestiones';
 const SCREEN_KEY = 'currentScreen';
 const COT_DRAFT_KEY = 'cotDraft';
 const FAC_DRAFT_KEY = 'facDraft';
+const COT_COUNTER_KEY = 'cotCounter';
+const FAC_COUNTER_KEY = 'facCounter';
 const ADMIN_PWD = '742211';
 
 export function loadConfig(): CompanyConfig {
@@ -50,6 +52,33 @@ export function clearGestiones(): void {
 
 export function checkPassword(pwd: string): boolean {
   return pwd === ADMIN_PWD;
+}
+
+// ─── Correlativo auto-incremental ────────────────────────────────────────────
+
+/** Devuelve el siguiente número de correlativo SIN guardarlo (solo lectura) */
+export function getNextNum(type: 'cotizacion' | 'factura'): string {
+  const key = type === 'cotizacion' ? COT_COUNTER_KEY : FAC_COUNTER_KEY;
+  const prefix = type === 'cotizacion' ? 'COT' : 'F';
+  try {
+    const current = parseInt(localStorage.getItem(key) || '0', 10);
+    return `${prefix}-${String(current + 1).padStart(4, '0')}`;
+  } catch {
+    return type === 'cotizacion' ? 'COT-0001' : 'F-0001';
+  }
+}
+
+/** Incrementa el contador y devuelve el número que acaba de quedar guardado */
+export function bumpCounter(type: 'cotizacion' | 'factura'): string {
+  const key = type === 'cotizacion' ? COT_COUNTER_KEY : FAC_COUNTER_KEY;
+  const prefix = type === 'cotizacion' ? 'COT' : 'F';
+  try {
+    const next = parseInt(localStorage.getItem(key) || '0', 10) + 1;
+    localStorage.setItem(key, String(next));
+    return `${prefix}-${String(next).padStart(4, '0')}`;
+  } catch {
+    return type === 'cotizacion' ? 'COT-0001' : 'F-0001';
+  }
 }
 
 // ─── Screen persistence ─────────────────────────────────────────────────────

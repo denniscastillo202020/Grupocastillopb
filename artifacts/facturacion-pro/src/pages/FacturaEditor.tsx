@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { v4 as uuid } from "uuid";
 import { CompanyConfig, DocumentItem, SavedDocument } from "@/lib/types";
-import { addGestion, saveDraft, loadDraft, clearDraft } from "@/lib/storage";
+import { addGestion, saveDraft, loadDraft, clearDraft, getNextNum, bumpCounter } from "@/lib/storage";
 import { buildPdfHtml, printDocument } from "@/lib/pdf";
 import { ItemsTable } from "@/components/ItemsTable";
 import { PreviewModal } from "@/components/PreviewModal";
@@ -25,7 +25,7 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
 
   const draft = initFromDraftOrProp();
 
-  const [num, setNum] = useState(draft?.num ?? 'F-0000');
+  const [num, setNum] = useState(draft?.num ?? getNextNum('factura'));
   const [fecha, setFecha] = useState(draft?.fecha ?? today());
   const [cliente, setCliente] = useState(draft?.cliente ?? '');
   const [telefono, setTelefono] = useState(draft?.telefono ?? '');
@@ -41,7 +41,7 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
 
   useEffect(() => {
     if (!initialData) return;
-    setNum(initialData.num || 'F-0000');
+    setNum(initialData.num || getNextNum('factura'));
     setFecha(initialData.fecha || today());
     setCliente(initialData.cliente || '');
     setTelefono(initialData.telefono || '');
@@ -94,27 +94,49 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
     taxOn, subtotal: sub, isv, discDesc, discVal, total, cfg: config,
   });
 
-  const handlePreview = () => {
-    setPreview({ html: buildPdfHtml(buildDocData()), docTitle: `Factura ${num} — ${cliente || 'Sin cliente'}` });
-  };
-
-  const handlePrintDirect = () => {
-    printDocument(buildPdfHtml(buildDocData()), `Factura ${num} — ${cliente || 'Sin cliente'}`);
-  };
-
-  const handleSaveGestion = () => {
+  const saveToGestiones = useCallback(() => {
     addGestion({
       type: 'factura', num, fecha, cliente, telefono, clienteRtn,
       tax: taxOn, subtotal: `L. ${sub.toFixed(2)}`, isv: `L. ${isv.toFixed(2)}`,
       discDesc, discVal, items, total: `L. ${total.toFixed(2)}`,
     });
-    onToast('Guardado en Gestiones exitosamente', 'success');
+  }, [num, fecha, cliente, telefono, clienteRtn, taxOn, sub, isv, discDesc, discVal, items, total]);
+
+  const handlePreview = () => {
+    setPreview({ html: buildPdfHtml(buildDocData()), docTitle: `Factura ${num} — ${cliente || 'Sin cliente'}` });
+  };
+
+  /** Imprime y guarda automáticamente en gestiones */
+  const handlePrintDirect = () => {
+    saveToGestiones();
+    printDocument(buildPdfHtml(buildDocData()), `Factura ${num} — ${cliente || 'Sin cliente'}`);
+    onToast('Factura guardada en Gestiones automáticamente', 'success');
+  };
+
+  /** Guarda en gestiones, incrementa correlativo y limpia para nueva factura */
+  const handleFinalizar = () => {
+    saveToGestiones();
+    bumpCounter('factura');
+    clearDraft('factura');
+    const nextNum = getNextNum('factura');
+    setNum(nextNum);
+    setFecha(today());
+    setCliente('');
+    setTelefono('');
+    setClienteRtn('');
+    setTaxOn(false);
+    setDiscDesc('');
+    setDiscVal('');
+    setItems([newItem()]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    onToast(`✅ Factura ${num} guardada. Nueva: ${nextNum}`, 'success');
   };
 
   const handleClear = () => {
     if (!confirm('¿Limpiar este documento? Se borrará también el borrador guardado.')) return;
     clearDraft('factura');
-    setNum('F-0000'); setFecha(today()); setCliente(''); setTelefono('');
+    const nextNum = getNextNum('factura');
+    setNum(nextNum); setFecha(today()); setCliente(''); setTelefono('');
     setClienteRtn(''); setTaxOn(false); setDiscDesc(''); setDiscVal(''); setItems([newItem()]);
     onToast('Documento limpiado', 'success');
   };
@@ -157,7 +179,7 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
             <div className="text-right mb-5">
               <input type="text" value={num} onChange={e => setNum(e.target.value)}
                 className="text-right text-xl font-extrabold text-[#223548] bg-transparent border-b-2 border-dashed border-[#D9D9D9] outline-none focus:border-[#0A6ED1] px-2"
-                placeholder="F-0000" data-testid="input-fac-num" />
+                placeholder="F-0001" data-testid="input-fac-num" />
             </div>
 
             <div className="grid grid-cols-2 gap-3 mb-5 max-sm:grid-cols-1">
@@ -236,11 +258,15 @@ export function FacturaEditor({ config, onGoHome, onToast, initialData }: Factur
         </div>
 
         <div className="grid grid-cols-2 gap-3 px-5 max-sm:grid-cols-1">
+          {/* Finalizar — acción principal */}
+          <button onClick={handleFinalizar} className="col-span-2 max-sm:col-span-1 w-full py-5 bg-[#107E3E] text-white border-[#107E3E] border-[1.5px] text-base font-bold cursor-pointer rounded-lg transition-all flex items-center justify-center gap-2 hover:bg-[#0D6633] shadow-md" data-testid="button-fac-finalizar">
+            ✅ FINALIZAR FACTURA — Guardar y Nueva
+          </button>
+          {/* Imprimir (también guarda automáticamente) */}
           <button onClick={handlePrintDirect} className="col-span-2 max-sm:col-span-1 w-full py-4 bg-[#0A6ED1] text-white border-[#0A6ED1] border-[1.5px] text-sm font-bold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:bg-[#0854A1]" data-testid="button-fac-print">🖨️ IMPRIMIR / DESCARGAR PDF</button>
           <button onClick={handlePreview} className="col-span-2 max-sm:col-span-1 w-full py-3 bg-white text-[#0A6ED1] border-[1.5px] border-[#0A6ED1] text-sm font-semibold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:bg-blue-50" data-testid="button-fac-preview">👁️ Vista Previa del documento</button>
           <button onClick={handleWhatsApp} className="w-full py-4 bg-white text-[#223548] border-[1.5px] border-[#D9D9D9] text-sm font-bold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:border-[#0A6ED1] hover:text-[#0A6ED1] hover:bg-blue-50" data-testid="button-fac-whatsapp">📱 ENVIAR POR WHATSAPP</button>
-          <button onClick={handleSaveGestion} className="w-full py-4 bg-[#107E3E] text-white border-[#107E3E] border-[1.5px] text-sm font-bold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:bg-[#0D6633]" data-testid="button-fac-save-gestion">💾 GUARDAR EN GESTIONES</button>
-          <button onClick={handleClear} className="col-span-2 max-sm:col-span-1 w-full py-4 bg-white text-[#BB0000] border-[1.5px] border-[#BB0000] text-sm font-bold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:bg-red-50" data-testid="button-fac-clear">🗑️ LIMPIAR DOCUMENTO</button>
+          <button onClick={handleClear} className="w-full py-4 bg-white text-[#BB0000] border-[1.5px] border-[#BB0000] text-sm font-bold cursor-pointer rounded transition-all flex items-center justify-center gap-2 hover:bg-red-50" data-testid="button-fac-clear">🗑️ LIMPIAR DOCUMENTO</button>
         </div>
       </div>
     </>
